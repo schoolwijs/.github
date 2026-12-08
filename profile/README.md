@@ -2,26 +2,11 @@
 
 Vlaams, Europees gehost oefen- en app-platform voor scholen: [schoolwijs.be](https://www.schoolwijs.be).
 
-## Hoe onze repositories heten
+## Hoe een app-repo heet
 
 Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze niet over.
 
-De naam van een repo zegt wat erin zit. De naam van de org herhalen we niet. Namen bestaan uit kleine letters, cijfers
-en koppeltekens.
-
-| Soort | Patroon | Voorbeeld | Topic |
-|---|---|---|---|
-| App | `app-<jaar>-<vak>-<naam>` | `app-s3-fysica-newton` | `schoolwijs-app` |
-| Platform | `platform` | `platform` | `schoolwijs-platform` |
-| Deterministische engine | `engine-<naam>` | `engine-maaltafels` | `schoolwijs-engine` |
-| Content pack | `content-<naam>` | `content-woordenlijsten-fr` | `schoolwijs-content` |
-| Sjabloon | `template-<soort>` | `template-app` | — |
-| AI-skill | `skill-<naam>` | `skill-deploy-to-schoolwijs` | — |
-| Org-profiel | `.github` | dit profiel | — |
-
-### Apps
-
-`app-<jaar>-<vak>-<naam>`. Jaar en vak komen uit `schoolwijs.json`:
+`app-<jaar>-<vak>-<naam>`, in kleine letters, cijfers en koppeltekens. Jaar en vak komen uit `schoolwijs.json`:
 
 - **jaar**: het jongste jaar in `grades`. Lager onderwijs `1`–`6` wordt `l1`–`l6`, secundair `s1`–`s6` blijft. Op naam
   gesorteerd staan de apps zo van jong naar oud.
@@ -29,6 +14,11 @@ en koppeltekens.
 - **naam**: een korte naam voor de app.
 - **topics**: `schoolwijs-app`, het vak en elk jaar uit `grades`. Wie zoekt op `topic:s5`, vindt ook een app die
   vroeger begint.
+
+> **Tip: haal jaar en vak uit de onderwijsdoelen.** Zoek de doelen die de app oefent op in de kennisbank
+> (`Onderwijsdoelen Vlaanderen/`) of op [onderwijsdoelen.be](https://onderwijsdoelen.be). Het leerjaar of de graad van
+> die doelen bepaalt `grades`. In het secundair staan de doelen per graad, dus neem je beide jaren: `s1`–`s2`, `s3`–`s4`
+> of `s5`–`s6`. Het vak of het wetenschapsdomein van die doelen bepaalt `subjects`.
 
 | Repo | `grades` | `subjects` |
 |---|---|---|
