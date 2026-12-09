@@ -1,0 +1,92 @@
+# The release of every Schoolwijs app. An app repository calls it from .github/workflows/schoolwijs.yml:
+#
+#   name: Schoolwijs
+#   on: push
+#   jobs:
+#     app:
+#       uses: schoolwijs/.github/.github/workflows/app-release.yml@main
+#       permissions:
+#         contents: write
+#
+# On every push it builds the app (`npm run build` when package.json has it) and checks it with check.mjs of Schoolwijs.
+# On a push to the default branch it makes the release v<run number>, with one <id>.zip per app, and tells Schoolwijs.
+# Schoolwijs puts the release live when the repository is a trusted source (ADR 0015 of schoolwijs/platform).
+name: Schoolwijs-app
+
+on:
+  workflow_call:
+    inputs:
+      apps:
+        description: The folder of each app, one per line. Empty means the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
+        type: string
+        default: ''
+      schoolwijs:
+        description: The address of Schoolwijs.
+        type: string
+        default: https://www.schoolwijs.be
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: schoolwijs-app-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      SCHOOLWIJS: ${{ inputs.schoolwijs }}
+      RELEASE: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Build
+        run: |
+          if [ -f package.json ] && jq -e '.scripts.build' package.json > /dev/null; then
+            npm ci
+            npm run build
+          fi
+
+      # check.mjs comes from Schoolwijs itself, so the rules are those of the upload, today.
+      - name: Check and pack
+        env:
+          APPS: ${{ inputs.apps }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/check.mjs" "$SCHOOLWIJS/_sdk/check.mjs"
+          has_app() { [ -f "$1/schoolwijs.json" ] || [ -f "$1/schoolwijs/schoolwijs.json" ]; }
+          FOLDERS=()
+          if [ -n "$APPS" ]; then
+            while IFS= read -r line; do
+              line=$(echo "$line" | xargs)
+              [ -n "$line" ] && FOLDERS+=("$line")
+            done <<< "$APPS"
+          else
+            for dir in . app dist; do
+              if has_app "$dir"; then FOLDERS=("$dir"); break; fi
+            done
+          fi
+          if [ ${#FOLDERS[@]} -eq 0 ]; then
+            echo "::error::Geen app gevonden. Zet schoolwijs.json in de hoofdmap, in app/ of in dist/, of geef de mappen op met 'apps'."
+            exit 1
+          fi
+          node "$RUNNER_TEMP/check.mjs" --pack "$RUNNER_TEMP/zips" "${FOLDERS[@]}"
+
+      - name: Release
+        if: env.RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ github.run_number }}
+        run: gh release create "$TAG" "$RUNNER_TEMP"/zips/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+
+      # Only says "look now": Schoolwijs ignores a repository that is not a trusted source. Its timer finds a missed one.
+      - name: Tell Schoolwijs
+        if: env.RELEASE == 'true'
+        continue-on-error: true
+        run: |
+          curl -fsS --max-time 60 -X POST "$SCHOOLWIJS/hooks/github" \
+            -H 'Content-Type: application/json' -d "{\"repo\":\"$GITHUB_REPOSITORY\"}"
