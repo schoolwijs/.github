@@ -41,6 +41,6 @@ Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze 
 
 ## Apps in `schoolwijs/apps`
 
-De Hero Apps staan samen in [`schoolwijs/apps`](https://github.com/schoolwijs/apps). Zo'n app heeft geen eigen repo.
-Ze staat in `apps/<id>/`, met `<id>` de `id` uit haar `schoolwijs.json`. De regel hierboven geldt voor een app met een
-eigen repo.
+De apps van het team staan samen in [`schoolwijs/apps`](https://github.com/schoolwijs/apps): de Hero Apps en de apps
+die vroeger een eigen repo hadden. Zo'n app staat in `apps/<id>/`, met `<id>` de `id` uit haar `schoolwijs.json`. De
+regel hierboven geldt voor een app met een eigen repo.
