@@ -26,7 +26,15 @@ Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze 
 | `app-l5-economie-kosmokoers` | `5`, `6`, `s1` … `s6` | `economie` |
 | `app-s3-fysica-newton` | `s3`, `s4` | `fysica` |
 
+- Heeft `schoolwijs.json` varianten (`variants`)? Dan is de repo één bundle met meer apps. Maak geen repo per variant.
+  - Een variant zonder eigen `grades` of `subjects` krijgt die van de bundle.
+  - **jaar**: het jongste jaar in de `grades` van alle varianten samen.
+  - **vak**: het eerste vak in de `subjects` van de eerste variant.
+  - **topics**: `schoolwijs-app`, het vak en elk jaar uit de `grades` van alle varianten.
+
+  Een Kaartquiz met eerst de variant Provincies (`4`, `aardrijkskunde`) en dan EU-landen (`5`, `6`) heet zo
+  `app-l4-aardrijkskunde-kaartquiz`.
 - De `id` in `schoolwijs.json` staat los van de repo-naam. Hij is de slug op het platform en verandert nooit nadat de
-  app gepubliceerd is.
+  app gepubliceerd is. Dat geldt ook voor de `id` van elke variant.
 - Verandert het jongste jaar of het eerste vak? Hernoem dan de repo en zet de topics juist. GitHub stuurt de oude naam
   door.
