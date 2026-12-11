@@ -12,6 +12,8 @@
 # On a push to the default branch it makes the release v<run number>, with one <id>.zip per app, and tells Schoolwijs.
 # An app made from schoolwijs/template-app also gets a test of every screen in Chrome, after the release.
 # Schoolwijs puts the release live when the repository is a trusted source (ADR 0015 of schoolwijs/platform).
+# How this workflow, schoolwijs/template-app and the platform depend on each other: docs/samenhang-repos.md of
+# schoolwijs/platform.
 name: Schoolwijs-app
 
 on:
