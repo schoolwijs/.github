@@ -24,6 +24,10 @@ on:
         description: The folder of each app or bundle, one per line. Empty means the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
         type: string
         default: ''
+      tag-prefix:
+        description: The start of the tag of a release, before the run number. Give a prefix of your own when an app comes from another repository, so that a tag is never a version that the app already has.
+        type: string
+        default: v
       schoolwijs:
         description: The address of Schoolwijs.
         type: string
@@ -85,7 +89,7 @@ jobs:
         if: env.RELEASE == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ github.run_number }}
+          TAG: ${{ inputs.tag-prefix }}${{ github.run_number }}
         run: gh release create "$TAG" "$RUNNER_TEMP"/zips/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
 
       # Only says "look now": Schoolwijs ignores a repository that is not a trusted source. Its timer finds a missed one.
