@@ -82,8 +82,19 @@ jobs:
             echo "::error::Geen app gevonden. Zet schoolwijs.json in de hoofdmap, in app/ of in dist/, of geef de mappen op met 'apps'."
             exit 1
           fi
-          node "$RUNNER_TEMP/check.mjs" --pack "$RUNNER_TEMP/zips" "${FOLDERS[@]}"
+          # One check per app, so that the summary shows each app that fails.
+          failed=0
+          { echo "| App | check.mjs |"; echo "| - | - |"; } >> "$GITHUB_STEP_SUMMARY"
+          for folder in "${FOLDERS[@]}"; do
+            if node "$RUNNER_TEMP/check.mjs" --pack "$RUNNER_TEMP/zips" "$folder"; then
+              echo "| \`$folder\` | ✓ |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| \`$folder\` | ✗ |" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done
           printf '%s\n' "${FOLDERS[@]}" > "$RUNNER_TEMP/apps.txt"
+          exit $failed
 
       - name: Release
         if: env.RELEASE == 'true'
