@@ -38,3 +38,9 @@ Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze 
   app gepubliceerd is. Dat geldt ook voor de `id` van elke variant.
 - Verandert het jongste jaar of het eerste vak? Hernoem dan de repo en zet de topics juist. GitHub stuurt de oude naam
   door.
+
+## Apps in `schoolwijs/apps`
+
+De Hero Apps staan samen in [`schoolwijs/apps`](https://github.com/schoolwijs/apps). Zo'n app heeft geen eigen repo.
+Ze staat in `apps/<id>/`, met `<id>` de `id` uit haar `schoolwijs.json`. De regel hierboven geldt voor een app met een
+eigen repo.
