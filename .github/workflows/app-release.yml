@@ -13,6 +13,7 @@
 # Schoolwijs. An app folder holds one bundle: <id> is the id at the top of its schoolwijs.json, also with variants.
 # An app made from schoolwijs/template-app also gets a test of every screen in Chrome, after the release.
 # Schoolwijs puts the release live when the repository is a trusted source (ADR 0015 of schoolwijs/platform).
+# A repository with an app in each subfolder, such as schoolwijs/apps, gives `app-roots: apps/*` and a `tag-prefix`.
 # How this workflow, schoolwijs/template-app and the platform depend on each other: "Other repositories" in
 # AGENTS.md of schoolwijs/platform.
 name: Schoolwijs-app
@@ -24,6 +25,14 @@ on:
         description: The folder of each app or bundle, one per line. Empty means the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
         type: string
         default: ''
+      app-roots:
+        description: Folders with an app in each subfolder, one pattern per line, such as apps/*. A subfolder with a build script in its package.json is built. Its bundle is the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
+        type: string
+        default: ''
+      tag-prefix:
+        description: The start of the tag of a release, before the run number. Give a prefix of your own when an app comes from another repository, so that a tag is never a version that the app already has.
+        type: string
+        default: v
       schoolwijs:
         description: The address of Schoolwijs.
         type: string
@@ -56,36 +65,89 @@ jobs:
             npm run build
           fi
 
+      # One subfolder of app-roots per line in $RUNNER_TEMP/roots.txt, for the steps below.
+      - name: Build the apps in app-roots
+        if: inputs.app-roots != ''
+        env:
+          APP_ROOTS: ${{ inputs.app-roots }}
+        run: |
+          shopt -s nullglob
+          : > "$RUNNER_TEMP/roots.txt"
+          while IFS= read -r pattern; do
+            pattern=$(echo "$pattern" | xargs)
+            [ -z "$pattern" ] && continue
+            for dir in $pattern/; do
+              dir=${dir%/}
+              echo "$dir" >> "$RUNNER_TEMP/roots.txt"
+              if [ -f "$dir/package.json" ] && jq -e '.scripts.build' "$dir/package.json" > /dev/null; then
+                echo "::group::Build $dir"
+                (cd "$dir" && npm ci && npm run build)
+                echo "::endgroup::"
+              fi
+            done
+          done <<< "$APP_ROOTS"
+
       # check.mjs comes from Schoolwijs itself, so the rules are those of the upload, today.
       - name: Check and pack
         env:
           APPS: ${{ inputs.apps }}
+          APP_ROOTS: ${{ inputs.app-roots }}
         run: |
           curl -fsSL -o "$RUNNER_TEMP/check.mjs" "$SCHOOLWIJS/_sdk/check.mjs"
           has_app() { [ -f "$1/schoolwijs.json" ] || [ -f "$1/schoolwijs/schoolwijs.json" ]; }
+          # The bundle of a folder: the first of ., app and dist that holds an app.
+          bundle_of() {
+            for sub in . app dist; do
+              if has_app "$1/$sub"; then
+                if [ "$sub" = . ]; then echo "$1"; else echo "$1/$sub"; fi
+                return 0
+              fi
+            done
+            return 1
+          }
           FOLDERS=()
           if [ -n "$APPS" ]; then
             while IFS= read -r line; do
               line=$(echo "$line" | xargs)
               [ -n "$line" ] && FOLDERS+=("$line")
             done <<< "$APPS"
-          else
-            for dir in . app dist; do
-              if has_app "$dir"; then FOLDERS=("$dir"); break; fi
-            done
+          fi
+          if [ -n "$APP_ROOTS" ]; then
+            while IFS= read -r dir; do
+              if bundle=$(bundle_of "$dir"); then
+                FOLDERS+=("$bundle")
+              else
+                echo "::error::Geen app gevonden in $dir. Zet schoolwijs.json in $dir, in $dir/app/ of in $dir/dist/."
+                exit 1
+              fi
+            done < "$RUNNER_TEMP/roots.txt"
+          fi
+          if [ -z "$APPS" ] && [ -z "$APP_ROOTS" ] && bundle=$(bundle_of .); then
+            FOLDERS=("$bundle")
           fi
           if [ ${#FOLDERS[@]} -eq 0 ]; then
-            echo "::error::Geen app gevonden. Zet schoolwijs.json in de hoofdmap, in app/ of in dist/, of geef de mappen op met 'apps'."
+            echo "::error::Geen app gevonden. Zet schoolwijs.json in de hoofdmap, in app/ of in dist/, of geef de mappen op met 'apps' of 'app-roots'."
             exit 1
           fi
-          node "$RUNNER_TEMP/check.mjs" --pack "$RUNNER_TEMP/zips" "${FOLDERS[@]}"
+          # One check per app, so that the summary shows each app that fails.
+          failed=0
+          { echo "| App | check.mjs |"; echo "| - | - |"; } >> "$GITHUB_STEP_SUMMARY"
+          for folder in "${FOLDERS[@]}"; do
+            if node "$RUNNER_TEMP/check.mjs" --pack "$RUNNER_TEMP/zips" "$folder"; then
+              echo "| \`$folder\` | ✓ |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "| \`$folder\` | ✗ |" >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+            fi
+          done
           printf '%s\n' "${FOLDERS[@]}" > "$RUNNER_TEMP/apps.txt"
+          exit $failed
 
       - name: Release
         if: env.RELEASE == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ github.run_number }}
+          TAG: ${{ inputs.tag-prefix }}${{ github.run_number }}
         run: gh release create "$TAG" "$RUNNER_TEMP"/zips/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
 
       # Only says "look now": Schoolwijs ignores a repository that is not a trusted source. Its timer finds a missed one.
