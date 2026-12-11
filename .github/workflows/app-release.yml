@@ -9,7 +9,8 @@
 #         contents: write
 #
 # On every push it builds the app (`npm run build` when package.json has it) and checks it with check.mjs of Schoolwijs.
-# On a push to the default branch it makes the release v<run number>, with one <id>.zip per app, and tells Schoolwijs.
+# On a push to the default branch it makes the release v<run number>, with one <id>.zip per app folder, and tells
+# Schoolwijs. An app folder holds one bundle: <id> is the id at the top of its schoolwijs.json, also with variants.
 # Schoolwijs puts the release live when the repository is a trusted source (ADR 0015 of schoolwijs/platform).
 name: Schoolwijs-app
 
@@ -17,7 +18,7 @@ on:
   workflow_call:
     inputs:
       apps:
-        description: The folder of each app, one per line. Empty means the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
+        description: The folder of each app or bundle, one per line. Empty means the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
         type: string
         default: ''
       schoolwijs:
