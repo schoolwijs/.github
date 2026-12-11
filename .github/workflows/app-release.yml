@@ -11,7 +11,10 @@
 # On every push it builds the app (`npm run build` when package.json has it) and checks it with check.mjs of Schoolwijs.
 # On a push to the default branch it makes the release v<run number>, with one <id>.zip per app folder, and tells
 # Schoolwijs. An app folder holds one bundle: <id> is the id at the top of its schoolwijs.json, also with variants.
+# An app made from schoolwijs/template-app also gets a test of every screen in Chrome, after the release.
 # Schoolwijs puts the release live when the repository is a trusted source (ADR 0015 of schoolwijs/platform).
+# How this workflow, schoolwijs/template-app and the platform depend on each other: "Other repositories" in
+# AGENTS.md of schoolwijs/platform.
 name: Schoolwijs-app
 
 on:
@@ -76,6 +79,7 @@ jobs:
             exit 1
           fi
           node "$RUNNER_TEMP/check.mjs" --pack "$RUNNER_TEMP/zips" "${FOLDERS[@]}"
+          printf '%s\n' "${FOLDERS[@]}" > "$RUNNER_TEMP/apps.txt"
 
       - name: Release
         if: env.RELEASE == 'true'
@@ -91,3 +95,14 @@ jobs:
         run: |
           curl -fsS --max-time 60 -X POST "$SCHOOLWIJS/hooks/github" \
             -H 'Content-Type: application/json' -d "{\"repo\":\"$GITHUB_REPOSITORY\"}"
+
+      # tools/check_app.mjs is the checker of schoolwijs/template-app. It runs after the release: a screen that does not
+      # fit makes the run red, but the release stays, as with an upload.
+      - name: Test every screen in Chrome
+        if: hashFiles('tools/check_app.mjs') != ''
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          SW_CHECK_MJS: ${{ runner.temp }}/check.mjs
+        run: |
+          mapfile -t FOLDERS < "$RUNNER_TEMP/apps.txt"
+          node tools/check_app.mjs --geen-schermafdruk "${FOLDERS[@]}"
