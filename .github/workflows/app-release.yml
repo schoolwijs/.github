@@ -33,6 +33,10 @@ on:
         description: The start of the tag of a release, before the run number. Give a prefix of your own when an app comes from another repository, so that a tag is never a version that the app already has.
         type: string
         default: v
+      test-every-screen:
+        description: Run the app's screen checks in Chrome after release.
+        type: boolean
+        default: true
       schoolwijs:
         description: The address of Schoolwijs.
         type: string
@@ -161,7 +165,7 @@ jobs:
       # tools/check_app.mjs is the checker of schoolwijs/template-app. It runs after the release: a screen that does not
       # fit makes the run red, but the release stays, as with an upload.
       - name: Test every screen in Chrome
-        if: hashFiles('tools/check_app.mjs') != ''
+        if: inputs.test-every-screen && hashFiles('tools/check_app.mjs') != ''
         env:
           CHROME_BIN: /usr/bin/google-chrome
           SW_CHECK_MJS: ${{ runner.temp }}/check.mjs
