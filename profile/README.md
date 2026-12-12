@@ -6,19 +6,32 @@ Vlaams, Europees gehost oefen- en app-platform voor scholen: [schoolwijs.be](htt
 
 Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze niet over.
 
-`app-<id>`, in kleine letters, cijfers en koppeltekens. `<id>` is de `id` uit `schoolwijs.json`.
+`app-<naam>`, in kleine letters, cijfers en koppeltekens. `<naam>` is een korte naam voor de app, of voor de bundle als de app
+varianten krijgt.
 
-- De `id` is de slug op het platform. Hij verandert nooit nadat de app gepubliceerd is. De naam van de repo hoeft dus
-  nooit mee te veranderen met het leerjaar of het vak.
+- De naam bevat geen leerjaar of vak. Die staan in `schoolwijs.json` en in de topics.
+- De `id` in `schoolwijs.json` staat los van de naam van de repo. Hij is de slug op het platform en verandert nooit nadat
+  de app gepubliceerd is. De naam van de repo kan wel veranderen: GitHub stuurt de oude naam door.
+- Hernoem je een repo die een vertrouwde bron is? Dan staat de oude naam nog in Schoolwijs. Vraag een migratie in
+  `schoolwijs/platform` die de bron en de bundle de nieuwe naam geeft (zie `029_tafeltrainer_repo_renamed.sql`).
 - Heeft `schoolwijs.json` varianten (`variants`)? Dan is de repo één bundle met meer apps. Maak geen repo per variant.
-  De `id` van de bundle is dan `<id>`.
 - **topics**: `schoolwijs-app`, het eerste vak in `subjects` en elk jaar uit `grades`. Bij een bundle zijn dat het eerste
   vak van de eerste variant en de jaren van alle varianten samen. Wie zoekt op `topic:s5`, vindt ook een app die vroeger
   begint.
 
 | Repo | `id` |
 |---|---|
-| `app-tafeltrainer` | `tafeltrainer` |
+| `app-rekentrainer` | `tafeltrainer` |
+
+## Waar begin je?
+
+Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze niet over.
+
+- [`template-app`](https://github.com/schoolwijs/template-app) is het **hero-sjabloon**. De demo-app toont elke
+  mogelijkheid van een Schoolwijs-app, en toont ze goed. Wie een nieuwe app maakt, vertrekt hier.
+- [`app-rekentrainer`](https://github.com/schoolwijs/app-rekentrainer) is een **uitgewerkte app**, de Tafeltrainer: een volledige app met
+  een eigen repo, tests, README en release. Wie wil zien hoe een afgewerkte app eruitziet, kijkt hier. Ze is gebouwd op de
+  motor van het sjabloon.
 
 ## Apps in `schoolwijs/apps`
 
