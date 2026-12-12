@@ -20,6 +20,16 @@ Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze 
 |---|---|
 | `app-tafeltrainer` | `tafeltrainer` |
 
+## Waar begin je?
+
+Deze afspraak staat alleen hier. Andere documenten verwijzen ernaar en nemen ze niet over.
+
+- [`template-app`](https://github.com/schoolwijs/template-app) is het **hero-sjabloon**. De demo-app toont elke
+  mogelijkheid van een Schoolwijs-app, en toont ze goed. Wie een nieuwe app maakt, vertrekt hier.
+- [`app-tafeltrainer`](https://github.com/schoolwijs/app-tafeltrainer) is een **uitgewerkte app**: een volledige app met
+  een eigen repo, tests, README en release. Wie wil zien hoe een afgewerkte app eruitziet, kijkt hier. Ze gebruikt de
+  motor van het sjabloon niet.
+
 ## Apps in `schoolwijs/apps`
 
 De apps van het team staan samen in [`schoolwijs/apps`](https://github.com/schoolwijs/apps): de Hero Apps en de apps
