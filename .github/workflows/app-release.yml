@@ -21,6 +21,10 @@ name: Schoolwijs-app
 on:
   workflow_call:
     inputs:
+      use-azure-runner:
+        description: Run checks and releases for private repositories on Azure.
+        type: boolean
+        default: false
       apps:
         description: The folder of each app or bundle, one per line. Empty means the first of ., app and dist that holds schoolwijs.json or schoolwijs/schoolwijs.json.
         type: string
@@ -47,7 +51,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ inputs.use-azure-runner && github.event_name == 'push' && github.event.repository.private &&
+          'schoolwijs-azure-spot' || 'ubuntu-latest' }}
     permissions:
       contents: write
     concurrency:
