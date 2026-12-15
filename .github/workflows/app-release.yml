@@ -9,8 +9,9 @@
 #         contents: write
 #
 # On every push it builds the app (`npm run build` when package.json has it) and checks it with check.mjs of Schoolwijs.
-# On a push to the default branch it makes the release v<run number>, with one <id>.zip per app folder, and tells
-# Schoolwijs. An app folder holds one bundle: <id> is the id at the top of its schoolwijs.json, also with variants.
+# On a push to the default branch, or a start with workflow_dispatch there, it makes the release v<run number>, with one
+# <id>.zip per app folder, and tells Schoolwijs. An app folder holds one bundle: <id> is the id at the top of its
+# schoolwijs.json, also with variants.
 # An app made from schoolwijs/template-app also gets a test of every screen in Chrome, after the release.
 # Schoolwijs puts the release live when the repository is a trusted source (ADR 0015 of schoolwijs/platform).
 # A repository with an app in each subfolder, such as schoolwijs/apps, gives `app-roots: apps/*` and a `tag-prefix`.
@@ -48,7 +49,7 @@ permissions:
 jobs:
   release:
     runs-on: >-
-      ${{ vars.CI_RUNNER && github.event_name == 'push' && github.event.repository.private &&
+      ${{ vars.CI_RUNNER && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.event.repository.private &&
           vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: write
@@ -57,7 +58,7 @@ jobs:
       cancel-in-progress: false
     env:
       SCHOOLWIJS: ${{ inputs.schoolwijs }}
-      RELEASE: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+      RELEASE: ${{ contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
