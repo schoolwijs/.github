@@ -1,0 +1,15 @@
+# The rules of Dependabot, for each repository: docs/repo-conventies.md of schoolwijs/platform.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      # The space at the end stops Dependabot from adding a colon.
+      prefix: '. e '
+    groups:
+      actions:
+        patterns: ['*']
