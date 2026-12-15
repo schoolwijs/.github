@@ -1,0 +1,75 @@
+# Merges the npm updates of Dependabot that are minor or patch, when the tests pass. A repository calls it from
+# .github/workflows/dependabot-merge.yml, after its own workflow with the tests:
+#
+#   name: Dependabot merge
+#   on:
+#     workflow_run:
+#       workflows: [ci]
+#       types: [completed]
+#   jobs:
+#     merge:
+#       uses: schoolwijs/.github/.github/workflows/dependabot-merge.yml@main
+#       permissions:
+#         contents: write
+#         pull-requests: write
+#         actions: write
+#       with:
+#         start-workflow: deploy.yml
+#
+# A person merges every other update. A major version can break an app. The tests do not use a new action or a new
+# OpenTofu provider as the deploy does, and the deploy has the keys of production.
+name: Dependabot merge
+
+on:
+  workflow_call:
+    inputs:
+      start-workflow:
+        description: The workflow to start on the default branch after the merge, such as deploy.yml. GitHub starts no push workflow for a merge with the token of a workflow.
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    # This job can write to the repository. Do not check out or run the code of the pull request here.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ${{ github.event.repository.private && vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge a minor or patch update of npm packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TESTED: ${{ github.event.workflow_run.head_sha }}
+          MAIN: ${{ github.event.repository.default_branch }}
+          START: ${{ inputs.start-workflow }}
+        run: |
+          by_hand() { echo "Not merged: $1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          [[ "$BRANCH" == dependabot/npm_and_yarn/* ]] || by_hand "$BRANCH is not an update of npm packages."
+
+          PR=$(gh pr view "$BRANCH" --json number,state,author,baseRefName,headRefOid,commits)
+          jq -e --arg tested "$TESTED" --arg main "$MAIN" '
+            .state == "OPEN" and .author.login == "app/dependabot" and .baseRefName == $main and .headRefOid == $tested
+            and ([.commits[].authors[].login] | unique) == ["dependabot[bot]"]' <<< "$PR" > /dev/null \
+            || by_hand "the pull request is not open, or it has other commits than the ones of Dependabot that the tests checked."
+
+          # Dependabot lists each package in the commit message, with the type of its update. An indirect package can have no type.
+          jq -e '
+            [.commits[].messageBody | split("\n")[] | rtrimstr("\r")]
+            | (map(select(startswith("- dependency-name:"))) | length) as $packages
+            | (map(select(test("^  update-type: version-update:semver-(minor|patch)$"))) | length) as $small
+            | $packages > 0 and $packages == $small' <<< "$PR" > /dev/null \
+            || by_hand "not every package has a minor or patch update."
+
+          NUMBER=$(jq -r .number <<< "$PR")
+          gh pr merge "$NUMBER" --merge --delete-branch --match-head-commit "$TESTED"
+          echo "Merged #$NUMBER." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$START" ]; then gh workflow run "$START" --ref "$MAIN"; fi
