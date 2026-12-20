@@ -168,6 +168,7 @@ jobs:
       # tools/check_app.mjs is the checker of schoolwijs/template-app. It runs after the release: a screen that does not
       # fit makes the run red, but the release stays, as with an upload.
       - name: Test every screen in Chrome
+        id: screens
         if: inputs.test-every-screen && hashFiles('tools/check_app.mjs') != ''
         env:
           CHROME_BIN: /usr/bin/google-chrome
@@ -175,3 +176,30 @@ jobs:
         run: |
           mapfile -t FOLDERS < "$RUNNER_TEMP/apps.txt"
           node tools/check_app.mjs --geen-schermafdruk "${FOLDERS[@]}"
+
+      # An app that also works on the classroom screen (digibord) has the mode classroom in its manifest. This test also runs
+      # when the test above fails, so that one run shows all errors. A repository with a checker without --modus skips it.
+      - name: Test the classroom screen (digibord) in Chrome
+        if: ${{ !cancelled() && steps.screens.outcome != 'skipped' }}
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          SW_CHECK_MJS: ${{ runner.temp }}/check.mjs
+        run: |
+          if ! grep -q -e '--modus' tools/check_app.mjs; then
+            echo "::notice::Het digibord is niet getest: tools/check_app.mjs kent --modus nog niet. Neem de nieuwste versie uit schoolwijs/template-app."
+            exit 0
+          fi
+          FOLDERS=()
+          while IFS= read -r folder; do
+            manifest="$folder/schoolwijs.json"
+            [ -f "$manifest" ] || manifest="$folder/schoolwijs/schoolwijs.json"
+            # The modes of a variant replace those of the bundle.
+            if jq -e '.modes as $bundle | [(if (.variants // []) == [] then [{}] else .variants end)[] | .modes // $bundle // []] | flatten | index("classroom") != null' "$manifest" > /dev/null; then
+              FOLDERS+=("$folder")
+            fi
+          done < "$RUNNER_TEMP/apps.txt"
+          if [ ${#FOLDERS[@]} -eq 0 ]; then
+            echo "Geen app met de modus classroom."
+            exit 0
+          fi
+          node tools/check_app.mjs --geen-schermafdruk --modus digibord "${FOLDERS[@]}"
