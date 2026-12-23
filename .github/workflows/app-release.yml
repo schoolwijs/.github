@@ -48,6 +48,7 @@ permissions:
 
 jobs:
   release:
+    name: 📦 Check and release the apps
     runs-on: >-
       ${{ vars.CI_RUNNER && contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name) && github.event.repository.private &&
           vars.CI_RUNNER || 'ubuntu-latest' }}
