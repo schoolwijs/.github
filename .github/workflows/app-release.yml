@@ -165,7 +165,7 @@ jobs:
         if: env.RELEASE == 'true'
         continue-on-error: true
         run: |
-          curl -fsS --max-time 60 --retry 3 --retry-all-errors -X POST "$SCHOOLWIJS/hooks/github" \
+          curl -fsS --max-time 60 --retry 3 --retry-delay 10 --retry-all-errors -X POST "$SCHOOLWIJS/hooks/github" \
             -H 'Content-Type: application/json' -d "{\"repo\":\"$GITHUB_REPOSITORY\"}"
 
       # tools/check_app.mjs is the checker of schoolwijs/template-app. It runs after the release: a screen that does not
