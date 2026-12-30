@@ -158,12 +158,14 @@ jobs:
           TAG: ${{ inputs.tag-prefix }}${{ github.run_number }}
         run: gh release create "$TAG" "$RUNNER_TEMP"/zips/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
 
-      # Only says "look now": Schoolwijs ignores a repository that is not a trusted source. Its timer finds a missed one.
+      # Only says "look now", and Schoolwijs answers before it installs. It ignores a repository that is not a trusted
+      # source. Its timer finds a missed one. A failure does not stop the screen tests: the last step makes the run red.
       - name: Tell Schoolwijs
+        id: tell
         if: env.RELEASE == 'true'
         continue-on-error: true
         run: |
-          curl -fsS --max-time 60 -X POST "$SCHOOLWIJS/hooks/github" \
+          curl -fsS --max-time 60 --retry 3 --retry-delay 10 --retry-all-errors -X POST "$SCHOOLWIJS/hooks/github" \
             -H 'Content-Type: application/json' -d "{\"repo\":\"$GITHUB_REPOSITORY\"}"
 
       # tools/check_app.mjs is the checker of schoolwijs/template-app. It runs after the release: a screen that does not
@@ -204,3 +206,9 @@ jobs:
             exit 0
           fi
           node tools/check_app.mjs --geen-schermafdruk --modus digibord "${FOLDERS[@]}"
+
+      - name: Show that Schoolwijs did not answer
+        if: ${{ !cancelled() && steps.tell.outcome == 'failure' }}
+        run: |
+          echo "::error::Schoolwijs gaf geen goed antwoord op de melding van de release. De release staat wel klaar: Schoolwijs vindt ze bij de volgende automatische zoekbeurt, als deze repo een vertrouwde bron is."
+          exit 1
