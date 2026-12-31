@@ -35,7 +35,8 @@ jobs:
   merge:
     # This job can write to the repository. Do not check out or run the code of the pull request here.
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.actor.login == 'dependabot[bot]'
-    runs-on: ${{ github.event.repository.private && vars.CI_RUNNER || 'ubuntu-latest' }}
+    # Always at GitHub: this job is shorter than the start of one of our own runners.
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
